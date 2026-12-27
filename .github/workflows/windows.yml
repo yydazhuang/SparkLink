@@ -1,0 +1,72 @@
+name: Publish Windows desktop
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:win
+      - run: npm run test:win
+      - id: package
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Expected a stable version" }
+          $exe = Get-Item "dist/SparkLink-$version-Windows-x64.exe" -ErrorAction Stop
+          $hash = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($exe.Name)" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            dist/SparkLink-*-Windows-x64.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+      - name: Verify and publish the tested executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          sha256sum --check SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          下载下方 **Windows-x64.exe** 文件，双击打开 SparkLink 独立窗口。无需安装 Node.js 或启动浏览器。首次启动会临时解压运行环境，请稍候几秒。
+
+          - 按 **Ctrl+Shift+O** 打开笔记目录 `%APPDATA%\SparkLink\vault`。更新时退出程序并替换 EXE 即可。
+          - 首次启动会创建空库。网页版笔记不会自动迁移，复制前请备份原库。详见仓库 README。
+          - Markdown、双链、知识图谱、思维导图与时间轴支持离线使用。天气需要联网，AI 问答需另行配置本地 Ollama。
+          - 此版本未使用 Windows 代码签名证书。下载后可用 PowerShell 的 `Get-FileHash` 命令与 `SHA256SUMS.txt` 核对。
+
+          **Windows x64** · Download the portable EXE and double-click to launch. No separate Node.js installation or browser required.
+          NOTES
+          gh release create "v$VERSION" "SparkLink-$VERSION-Windows-x64.exe" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "SparkLink v$VERSION · Windows x64 桌面版" --notes-file notes.md
