@@ -2,6 +2,9 @@ import { upload, serveAttachment } from "./attachments.mjs";
 import { searchPlaces, getWeather } from "./weather.mjs";
 import http from "node:http";
 import fs from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import {
   library,
   organize,
@@ -15,10 +18,14 @@ import {
   restoreNotes,
 } from "./vault.mjs";
 import { fileURLToPath } from "node:url";
-process.chdir(fileURLToPath(new URL(".", import.meta.url)));
+const here = fileURLToPath(new URL(".", import.meta.url));
+const desktop = !!process.versions.electron;
+if (!desktop) process.chdir(here);
 if (!fs.existsSync("vault")) fs.mkdirSync("vault");
-const port = 47631,
+export const desktopKey = desktop ? randomUUID() : "";
+const port = desktop ? 47632 : 47631,
   host = "127.0.0.1:" + port;
+export const origin = "http://" + host;
 const files = {
   "/folders.js": "public/folders.js",
   "/studio.js": "public/studio.js",
@@ -33,7 +40,7 @@ const files = {
   "/md.js": "node_modules/marked/lib/marked.umd.js",
   "/clean.js": "node_modules/dompurify/dist/purify.min.js",
 };
-http
+export const server = http
   .createServer(async (req, res) => {
     res.setHeader(
       "Content-Security-Policy",
@@ -46,6 +53,7 @@ http
     };
     try {
       if (
+        (desktop && req.headers["x-sparklink-desktop"] !== desktopKey) ||
         req.headers.host !== host ||
         (req.headers.origin && req.headers.origin !== "http://" + host)
       )
@@ -72,7 +80,7 @@ http
               ? "text/css"
               : "text/html") + "; charset=utf-8",
         );
-        return res.end(fs.readFileSync(file));
+        return res.end(fs.readFileSync(path.join(here, file)));
       }
       if (req.method === "GET" && req.url === "/retention")
         return json({ ...retention(), now: Date.now() });
@@ -142,7 +150,7 @@ http
       json({ error: e.message });
     }
   })
-  .listen(port, "127.0.0.1", () => {
-    scheduleRetention();
-    console.log("SparkLink http://" + host);
-  });
+  .listen(port, "127.0.0.1");
+await once(server, "listening");
+scheduleRetention();
+if (!desktop) console.log("SparkLink " + origin);

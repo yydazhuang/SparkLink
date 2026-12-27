@@ -1,10 +1,14 @@
 {
   "name": "sparklink",
-  "version": "2.0.0",
+  "version": "2.1.0",
+  "productName": "SparkLink",
   "description": "Local Markdown workspace with an interactive graph, mind maps and a timeline",
-  "main": "server.mjs",
+  "main": "desktop.cjs",
   "scripts": {
     "test": "node check-glass.mjs",
+    "desktop": "electron .",
+    "build:win": "electron-builder --win portable --x64 --publish never",
+    "test:win": "node check-desktop.cjs",
     "start": "node server.mjs",
     "demo": "node demo.mjs"
   },
@@ -14,7 +18,23 @@
     "mind-map",
     "local-first"
   ],
-  "author": "",
+  "author": "SparkLink",
+  "build": {
+    "appId": "io.github.y285474315-debug.sparklink",
+    "asar": true,
+    "files": [
+      "desktop.cjs", "server.mjs", "vault.mjs", "attachments.mjs", "weather.mjs",
+      "public/**/*", "package.json",
+      "!node_modules/lucide/dist/{esm,cjs}/**/*"
+    ],
+    "electronLanguages": ["en-US", "zh-CN", "zh-TW", "ja", "ko", "fr", "es"],
+    "win": { "target": "portable", "icon": "build/icon.ico" },
+    "portable": {
+      "artifactName": "SparkLink-${version}-Windows-${arch}.${ext}",
+      "requestExecutionLevel": "user",
+      "unpackDirName": false
+    }
+  },
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
@@ -23,6 +43,8 @@
     "marked": "^18.4.4"
   },
   "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
     "playwright-core": "^1.66.1"
   },
   "private": true,
