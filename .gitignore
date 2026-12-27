@@ -1,0 +1,12 @@
+vault/
+node_modules/
+.sparklink-test-*/
+*.log
+.env
+.env.*
+*.tmp
+*.zip
+/*.png
+/*.gif
+.DS_Store
+Thumbs.db

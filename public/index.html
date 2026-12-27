@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>SparkLink · 灵感相连</title>
+  <link rel="stylesheet" href="/style.css" /><link
+    rel="stylesheet"
+    href="/studio.css"
+  />
+  <script src="/icons.js"></script>
+  <script src="/md.js"></script>
+  <script src="/clean.js"></script>
+  <body>
+    <div id="horizon" aria-hidden="true"></div>
+    <aside>
+      <header>
+        <span class="brandMark"
+          ><svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor">
+            <path d="M16 0 Q17 13 31 16 Q17 17 16 32 Q14 18 1 16 Q14 14 16 0" />
+            <path
+              d="M26 0Q26 5 32 6Q26 7 26 12Q25 7 20 6Q25 5 26 0M5 21Q6 26 11 26Q6 27 5 32Q4 27 0 26Q4 25 5 21"
+            /></svg
+        ></span>
+        <strong>SparkLink</strong
+        ><button id="collapse" title="收起侧栏">
+          <i data-lucide="panel-left"></i>
+        </button>
+      </header>
+      <div class="newActions">
+        <button id="create">
+          <i data-lucide="square-pen"></i>新建笔记<kbd>Ctrl I</kbd></button
+        ><button
+          id="methods"
+          title="记录方式"
+          aria-label="记录方式"
+          popovertarget="captureMenu"
+        >
+          <i data-lucide="chevron-down"></i>
+        </button>
+      </div>
+      <div popover="auto" id="captureMenu">
+        <button data-start="text">
+          <i data-lucide="file-text"></i>文字笔记
+        </button>
+        <button data-start="event">
+          <i data-lucide="calendar-plus"></i>记录事件</button
+        ><button data-start="map">
+          <i data-lucide="git-fork"></i>思维导图
+        </button>
+        <button data-start="image"><i data-lucide="image"></i>图片</button>
+        <button data-start="video"><i data-lucide="video"></i>视频</button>
+        <button data-start="audio"><i data-lucide="headphones"></i>音频</button>
+        <button data-start="record"><i data-lucide="mic"></i>录音</button>
+      </div>
+      <label
+        ><i data-lucide="search"></i
+        ><input aria-label="搜索笔记" id="search" placeholder="搜索笔记" /><kbd
+          >Ctrl K</kbd
+        ></label
+      >
+      <nav id="nav"></nav>
+      <div id="tree"></div>
+      <footer>
+        <button id="theme" title="切换深浅色">
+          <i data-lucide="moon"></i><i data-lucide="sun"></i>
+        </button>
+        <button id="import"><i data-lucide="folder-input"></i>导入笔记</button
+        ><button title="设置" id="settings">
+          <i data-lucide="settings-2"></i>
+        </button>
+      </footer>
+      <input hidden type="file" id="files" accept=".md" multiple />
+    </aside>
+    <main>
+      <header>
+        <button id="sidebar" title="展开侧栏">
+          <i data-lucide="panel-left"></i>
+        </button>
+        <div class="transport">
+          <button id="prev" title="后退">
+            <i data-lucide="chevron-left"></i>
+          </button>
+          <button id="next" title="前进">
+            <i data-lucide="chevron-right"></i>
+          </button>
+        </div>
+        <button
+          id="weatherChip"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="weatherCard"
+          hidden
+        ></button>
+        <div id="crumb"></div>
+        <div class="tabs" id="mode">
+          <button>全局</button><button>局部</button
+          ><button id="timeMode">时间轴</button>
+        </div>
+        <div class="actions">
+          <button id="star" title="收藏"><i data-lucide="star"></i></button>
+          <button aria-label="编辑" id="edit" title="编辑 Ctrl E">
+            <i data-lucide="pencil-line"></i>编辑
+          </button>
+          <button id="panel" title="切换右侧栏">
+            <i data-lucide="panel-right"></i>
+          </button>
+          <button id="styleButton" title="外观与设置" aria-label="外观与设置">
+            <i data-lucide="sliders-horizontal"></i>
+          </button>
+        </div>
+      </header>
+      <div id="reader"></div>
+      <div id="timeline"></div>
+      <div id="canvas">
+        <div id="stats"></div>
+        <div id="legend"></div>
+        <svg id="graph"></svg>
+        <div id="zoom">
+          <button title="缩小"><i data-lucide="minus"></i></button
+          ><button title="重置缩放">100%</button
+          ><button title="放大"><i data-lucide="plus"></i></button
+          ><button title="适应画布"><i data-lucide="scan"></i></button>
+        </div>
+        <button id="motionSetup" title="节点漂浮">
+          <i data-lucide="sliders-horizontal"></i></button
+        ><button id="focus" title="定位选中节点">
+          <i data-lucide="locate-fixed"></i>
+        </button>
+      </div>
+      <form id="quickAsk">
+        <button type="button" id="quickTools" title="知识助手工具">
+          <i data-lucide="sparkles"></i>
+        </button>
+        <input
+          placeholder="向 SparkLink 提问…"
+          aria-label="向 SparkLink 提问"
+          required
+          autocomplete="off"
+        />
+        <button title="发送" id="send"><i data-lucide="arrow-up"></i></button>
+      </form>
+    </main>
+    <section>
+      <header>
+        <div class="switcher">
+          <button id="noteTab"><i data-lucide="waypoints"></i>关联</button
+          ><button id="aiTab"><i data-lucide="sparkles"></i>知识助手</button>
+        </div>
+        <button id="close" title="收起"><i data-lucide="x"></i></button>
+      </header>
+      <div id="detail"></div>
+      <form id="ask">
+        <textarea rows="2" placeholder="向知识库提问…" required></textarea>
+        <div>
+          <small id="engine"></small
+          ><button title="提问"><i data-lucide="arrow-up"></i></button>
+        </div>
+      </form>
+    </section>
+    <div
+      popover="auto"
+      id="weatherCard"
+      role="dialog"
+      aria-labelledby="weatherCity"
+    >
+      <div class="wxTop">
+        <strong id="weatherCity"></strong>
+        <button type="button" id="wxRefresh" title="刷新天气">
+          <i data-lucide="refresh-cw"></i>
+        </button>
+        <button type="button" id="wxClose" title="关闭">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="wxBody" aria-live="polite"></div>
+      <div class="wxBottom">
+        <a
+          href="https://open-meteo.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Open-Meteo</a
+        >
+        <button type="button" id="wxPlace">
+          <i data-lucide="map-pin"></i>更改地点
+        </button>
+      </div>
+    </div>
+    <div popover="auto" id="folderMenu"></div>
+    <dialog id="primaryModal"></dialog>
+    <dialog id="libraryDialog"></dialog>
+    <dialog id="mapMaker"></dialog>
+    <dialog id="eventMaker"></dialog>
+    <input type="file" id="mediaPicker" multiple hidden />
+    <div id="toast" hidden></div>
+    <script src="/layout.js"></script>
+    <script src="/languages.js"></script>
+    <script src="/weather.js"></script>
+    <script src="/studio.js"></script>
+    <script src="/folders.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

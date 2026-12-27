@@ -1,0 +1,32 @@
+{
+  "name": "sparklink",
+  "version": "2.0.0",
+  "description": "Local Markdown workspace with an interactive graph, mind maps and a timeline",
+  "main": "server.mjs",
+  "scripts": {
+    "test": "node check-glass.mjs",
+    "start": "node server.mjs",
+    "demo": "node demo.mjs"
+  },
+  "keywords": [
+    "markdown",
+    "knowledge-graph",
+    "mind-map",
+    "local-first"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dompurify": "^3.5.2",
+    "lucide": "^1.96.0",
+    "marked": "^18.4.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}
