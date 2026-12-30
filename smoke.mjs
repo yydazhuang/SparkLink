@@ -85,6 +85,7 @@ try {
   await trial("sun", "晴");
   await trial("clouds", "多云");
   assert.equal(calls.length, 0);
+  await wxPage.click('[data-lock="fixedWeather"] [data-follow="live"]');
   await wxPage.fill("#cityQuery", "Paris");
   await wxPage.click("#findCity");
   await wxPage.click("#placeChoices button");
@@ -94,6 +95,60 @@ try {
   await wxPage.reload();
   await wxPage.waitForSelector('#horizon[data-weather="雨"]');
   assert.equal(await wxPage.innerText("#weatherChip"), "3°");
+  // Cover locks must survive reload, independent of location and of one another.
+  const live = key => wxPage.click('[data-lock="' + key + '"] [data-follow="live"]');
+  const coverAt = async (weather, minute, season) => {
+    let target = '#horizon[data-weather="' + weather + '"]';
+    if (minute != null) target += '[data-minute="' + minute + '"]';
+    if (season != null) target += '[data-season="' + season + '"]';
+    await wxPage.waitForSelector(target);
+  };
+  const saveReload = async () => {
+    await wxPage.click("#ok");
+    await wxPage.waitForSelector("#primaryModal", { state: "hidden" });
+    await wxPage.reload();
+    await wxPage.waitForSelector("#horizon[data-weather]");
+  };
+  await openWeather();
+  await trial("snow", "雪");
+  await wxPage.click('[data-page="landscape"]');
+  await wxPage.fill("#fixedTime", "00:00");
+  await wxPage.click('[data-quarter="0"]');
+  await wxPage.screenshot({ path: "scenery-lock.png", animations: "disabled" });
+  await saveReload();
+  await coverAt("雪", 0, "0.00");
+  assert.equal(await wxPage.innerText("#weatherChip"), "3°");
+  await openWeather();
+  await wxPage.click("#refreshSky");
+  await wxPage.waitForFunction(() => !document.querySelector("#refreshSky").disabled);
+  await coverAt("雪", 0, "0.00");
+  await live("fixedWeather");
+  await saveReload();
+  await coverAt("雨", 0, "0.00");
+  await openWeather();
+  await wxPage.click('[data-page="landscape"]');
+  await wxPage.fill("#timePreview", "90");
+  await wxPage.click('[data-quarter="3"]');
+  await saveReload();
+  await coverAt("雨", 90, "3.00");
+  await openWeather();
+  await trial("sun", "晴");
+  await wxPage.click('[data-page="landscape"]');
+  await live("fixedSeason");
+  await live("fixedMinute");
+  await wxPage.click("#cancel");
+  await coverAt("雨", 90, "3.00");
+  await openWeather();
+  await wxPage.click('[data-page="landscape"]');
+  await live("fixedMinute");
+  await saveReload();
+  await coverAt("雨", null, "3.00");
+  assert.equal(await wxPage.evaluate(() => JSON.parse(localStorage.sparkAppearance).fixedMinute), null);
+  await openWeather();
+  await wxPage.click('[data-page="landscape"]');
+  await live("fixedSeason");
+  await saveReload();
+  assert.equal(await wxPage.evaluate(() => JSON.parse(localStorage.sparkAppearance).fixedSeason), null);
   await wxPage.click("#weatherChip");
   await wxPage.waitForSelector("#weatherCard:popover-open");
   assert.equal(await wxPage.locator(".wxHours>div").count(), 5);
@@ -297,6 +352,25 @@ try {
     ];
   });
   assert.deepEqual(orbit, [true, true, true, 4, 20]);
+  const locks = await page.evaluate(() => {
+    const july = new Date(2026, 6, 15, 12, 10);
+    const january = new Date(2027, 0, 15, 6, 20);
+    return Array.from({ length: 8 }, (_, mask) => {
+      const opts = {
+        fixedMinute: mask & 1 ? 0 : null,
+        fixedSeason: mask & 2 ? 0 : null,
+        fixedWeather: mask & 4 ? "rain" : null,
+      };
+      return [july, january].map(date => {
+        const state = scenery.clock(date, opts);
+        return [state.minute, Math.round(state.season), climate.frame(opts, state).kind];
+      });
+    });
+  });
+  locks.forEach(([july, january], mask) => {
+    assert.deepEqual(july, [mask & 1 ? 0 : 730, mask & 2 ? 0 : 1, mask & 4 ? "雨" : "晴"]);
+    assert.deepEqual(january, [mask & 1 ? 0 : 380, mask & 2 ? 0 : 3, mask & 4 ? "雨" : mask & 2 ? "晴" : "雪"]);
+  });
   const switchStyle = async (id) => {
     await page.click("#styleButton");
     await page.click('[data-style-id="' + id + '"]');
@@ -546,7 +620,7 @@ try {
   );
   await page.click("#ok");
   await page.fill("#ask textarea", "知识图谱");
-  await page.click("#ask button");
+  await page.click("#ask button[type=submit]");
   await page.waitForSelector("#detail [data-n]");
   await page.click("#create");
   await page.fill("dialog input", name);

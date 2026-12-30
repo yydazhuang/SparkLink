@@ -28,14 +28,19 @@ jobs:
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Expected a stable version" }
           $exe = Get-Item "dist/SparkLink-$version-Windows-x64.exe" -ErrorAction Stop
-          $hash = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $($exe.Name)" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          $zip = Join-Path $exe.DirectoryName ($exe.BaseName + ".zip")
+          Compress-Archive -LiteralPath @($exe.FullName, "docs/Quick-Start.txt", "examples") -DestinationPath $zip -CompressionLevel NoCompression
+          $exe.FullName, $zip | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path -Leaf $_)"
+          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
           "version=$version" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
           path: |
             dist/SparkLink-*-Windows-x64.exe
+            dist/SparkLink-*-Windows-x64.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 1
@@ -58,15 +63,22 @@ jobs:
         run: |
           sha256sum --check SHA256SUMS.txt
           cat > notes.md <<'NOTES'
-          下载下方 **Windows-x64.exe** 文件，双击打开 SparkLink 独立窗口。无需安装 Node.js 或启动浏览器。首次启动会临时解压运行环境，请稍候几秒。
+          **Windows x64** · Download the **EXE** for the portable app or the **ZIP** for the same app with an English quick start and eight linked example notes. Extract the ZIP before launching. No Node.js installation or browser is required.
 
-          - 按 **Ctrl+Shift+O** 打开笔记目录 `%APPDATA%\SparkLink\vault`。更新时退出程序并替换 EXE 即可。
-          - 首次启动会创建空库。网页版笔记不会自动迁移，复制前请备份原库。详见仓库 README。
-          - Markdown、双链、知识图谱、思维导图与时间轴支持离线使用。天气需要联网，AI 问答需另行配置本地 Ollama。
-          - 此版本未使用 Windows 代码签名证书。下载后可用 PowerShell 的 `Get-FileHash` 命令与 `SHA256SUMS.txt` 核对。
+          To switch to English, click the sliders at the top right, choose **English** from the globe menu, and click **Save**.
 
-          **Windows x64** · Download the portable EXE and double-click to launch. No separate Node.js installation or browser required.
+          ### What changed since v2.1.0
+
+          - Lock the cover time, season and weather independently. Each choice survives a restart. The weather widget continues to show real conditions.
+          - Press **Ctrl+J** for local search, Ollama or OpenAI-compatible chat. Choose which notes to include and review proposed changes before saving.
+          - Explore the example library in the graph, mind map editor and timeline. See the [user guide](https://github.com/yydazhuang/SparkLink/blob/v2.2.1/docs/guide.md).
+
+          ### Updating and verifying
+
+          Close SparkLink before replacing the EXE. **Ctrl+Shift+O** opens the desktop vault. Back up your notes before migrating from the web version.
+
+          This build is unsigned. Compare the SHA-256 hash of your download with the matching entry in `SHA256SUMS.txt`.
           NOTES
-          gh release create "v$VERSION" "SparkLink-$VERSION-Windows-x64.exe" SHA256SUMS.txt \
+          gh release create "v$VERSION" "SparkLink-$VERSION-Windows-x64.exe" "SparkLink-$VERSION-Windows-x64.zip" SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "SparkLink v$VERSION · Windows x64 桌面版" --notes-file notes.md
+            --title "SparkLink v$VERSION · Windows x64" --notes-file notes.md

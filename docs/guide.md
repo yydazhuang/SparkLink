@@ -1,151 +1,233 @@
-# SparkLink · 灵感相连
+# SparkLink user guide
 
-Windows 需要 Node.js 24 和 npm。请先按 [快速开始](../README.md) 安装依赖。双击「启动SparkLink.cmd」自动启动后台服务，确认可以读取笔记后打开 http://127.0.0.1:47631/ 。重复启动会复用同一端口上的 SparkLink，关闭网页后仍在本机运行。双击「停止SparkLink.cmd」可停止这个目录启动的后台服务。重新开机后请再次双击启动。切换应用副本前请先停止旧副本。
+[Home](../README.md) · [Download](https://github.com/yydazhuang/SparkLink/releases/latest) · [Example library](../examples) · [Assistant](#assistant) · [Development](#development)
 
-![阅读工作台](preview.png)
+## Install and update
 
-## 真实文件夹与拖放
+Download the Windows x64 executable or extract the ZIP to a folder. Double-click the EXE and allow a few seconds for the bundled runtime to unpack. Close the window to quit. The desktop edition needs neither Node.js nor a browser.
 
-「笔记库」右侧的文件夹加号在 vault 根目录新建文件夹。点目录行的「…」或右键可在里面创建笔记、创建子文件夹、重命名、移到回收站。支持多级嵌套。点文件夹选中保存位置，点击「根目录」返回顶层。创建笔记时可在标题下再次选择位置。导入的 Markdown 副本保存在选中的文件夹。
+The portable app is unsigned. Download it from the project release page, then compare the output of the following PowerShell command with the matching line in `SHA256SUMS.txt`. Run it in your download folder. Substitute the ZIP filename if you downloaded the bundle.
 
-- 把笔记拖到目标文件夹或根目录，移动的是实际 Markdown 文件。窄屏或不方便拖动时，用笔记右侧的移动按钮选位置。笔记库旁的标签按钮可以切换回原有标签分组。
-- 旧双链、图谱和导图按标题识别笔记，为避免歧义，新建笔记要求库内标题唯一。请勿在外部放置重名笔记。移动文件和重命名目录均保留文件名与正文。SparkLink 通过库根路径读取自己的附件。其他软件中的相对路径不会自动改写。
-- 删除目录会将整个目录连同子目录和其中的文件一起移到本地回收站。恢复时重建缺失的父目录，重名文件夹自动编号。若目录内的笔记标题已在库中使用，需先解决重名。隐藏目录、attachments、符号链接不作为笔记目录。
-
-## 管理笔记与回收站
-
-- 鼠标移到左侧笔记名称，点右端的垃圾桶或右键单击笔记。确认窗口会列出受影响的其他笔记。只有再次确认才会移到回收站。
-- 点击「笔记库」旁的列表图标可以批量勾选，支持按标题和分类筛选。「全选当前结果」只作用于当前筛选，最终确认列表包含已勾选的全部笔记。
-- 笔记库旁的垃圾桶打开回收站。可恢复一篇或多篇笔记。恢复时若名称已被占用，会自动追加编号，原有链接仍按原名称解析。
-- 回收站位于 vault/.trash，笔记会保留在本地，附件不会跟随移除。默认永不自动清空。点「清空回收站」将列出所有项目，包括当前搜索未显示的内容。只想删除部分时，请勾选后点「永久删除所选」。核对列表并点击「确认永久删除」才会执行，操作无法通过 SparkLink 撤销。整个文件夹被删除时也会删除其子目录及文件，独立的 vault/attachments 不受影响。移动或备份时请连同隐藏目录一起保留。
-
-### 回收站保留时间
-
-[保留期设置示例](retention.png)
-
-在回收站顶部选「永不自动清空」、7 天、30 天、90 天或自定义正整数小时或天数，再点「保存设置」。按移入回收站的时间计算，一天为 24 小时。启用或调整时会提示已有多少项到期，确认后立即永久删除这些项目。目录按整项处理。未显示的搜索结果也适用。
-
-服务运行时每分钟检查一次，关闭网页不影响后台检查。服务停止后不会执行，下次启动时补查。选择「永不自动清空」并保存即可停用，不会恢复已永久删除的文件。配置保存在 vault/.sparklink-retention.json，随库迁移后仍会生效。备份请包含隐藏文件。删除该配置文件将恢复默认的手动模式。
-
-## 思维导图与笔记联动
-
-点击「新建笔记」旁的箭头选择「思维导图」，或在编辑器工具栏插入。选择节点后，底部可以改名、关联已有笔记、设置事件时间。导图中的「插入导图」会更新编辑区，最后还需保存笔记。
-
-- 拖动节点会带动子树，按 Shift 拖动只移一个节点。空白处拖动可平移，滚轮或加减号缩放，点缩放百分比适应画布。
-- 使用向右、双侧或向下布局。选择布局、点重新排列会清除手动位移，保留分支、颜色和关联。导图编辑器提供撤销、重做。自由拖动调整位置，不改变父子关系。
-- 节点可以选预设色或自定义颜色，未单独着色的下级节点沿用分支颜色。阅读时点击已关联节点，打开对应笔记。点「局部图谱」查看这篇笔记的关联。由导图产生的笔记连线用虚线标识，相同笔记间的重复关系合并。目标笔记的反向链接会列出导图所在的笔记。
-- 旧版 mindmap 列表可以继续使用。关联以双链保存在列表行末，布局、颜色、位移和日期放在行末的 `<!--sl:...-->` 元数据中。手工改源码时请保留这些标记。
-
-[导图编辑示例](mindmap.png)
-
-## 时间轴 Timeline
-
-进入「知识图谱 → 时间轴」。按日期分组，可搜索标题、内容或日期，支持时间正序与倒序。点击眼睛图标在原处预览笔记，点击标题打开原文，点击节点图标跳到局部图谱。
-
-- 选择「事件」可查看笔记正文里以日期开头的事件、带日期的思维导图节点、标题为 YYYY-MM-DD 的每日笔记。支持多条事件。日期按本地时间处理，无时分的记录只标日期。
-- 在笔记编辑器内点击「记录事件」，设置日期、时间和内容，插入后保存。也可在时间轴右上角直接创建事件笔记。可手写 `- [2026-04-14 20:15] 整理录音`、`2026年4月14日 20:15 整理录音` 或 `2026-04-14 整理录音`。
-- 「笔记更新」取文件当前最后修改时间，每篇仅一条。复制、导入或编辑可能改变这个时间，它不表示实际事件日期，也不包含历史版本。
-
-[时间轴示例](timeline.png)
-
-## 图谱漂浮
-
-在「外观与设置 → 图谱」或图谱缩放工具上方的滑杆按钮中调整。默认幅度 3 像素、速度 1×，可设 0–12 像素、0.25–2.5×。把幅度设为 0 可关闭。悬停任意节点会让当前图谱整体停稳，移开后继续漂浮；拖动时使用弹性联动。系统开启减少动态效果时不自动漂浮。设置界面提供实时预览，保存后记在当前浏览器。
-
-## 多媒体笔记与思维导图
-
-点击「新建笔记」旁的下拉箭头选择记录方式，或打开任一笔记的「编辑」界面，在格式栏下选择图片、视频、音频、录音或思维导图。可将文件拖入正文，或粘贴剪贴板中的图片。输入标题后按 Ctrl S 保存笔记。
-
-- 单个附件上限 200 MB。支持 PNG、JPEG、GIF、WebP、AVIF，MP4、WebM、MOV，以及 MP3、WAV、M4A、OGG、WebA、AAC、FLAC。能否直接播放取决于浏览器解码能力，点击文件名可下载。
-- 录音由浏览器授权。点「录音」后出现计时，再点「停止」会自动插入音频。浏览器不支持录音或未授权时，可以改用导入音频。录音与其他附件仅写入本机，模型问答处理文本时可能读到引用路径和文件名。
-- 插入时立即写入 vault/attachments，正文只保存相对引用。删掉引用或取消笔记不会自动清理文件，避免影响其他引用。备份和迁移请复制整个 vault。单独导出 Markdown 不包含附件。
-- 思维导图中点击节点改名，回车添加子节点，可添加同级和删除分支。点击「插入导图」返回笔记，再点「保存」。阅读页和分栏预览里可以点「编辑导图」。每张导图最多 180 个节点，中心节点下最多 12 级。导图以 mindmap 代码块保存在正文，使用每级两个空格的列表，例如
-
-```mindmap
-- 城市漫游
-  - 旧城街巷
-    - 晨间市集
-  - 声音采集
-    - 雨落屋檐
+```powershell
+Get-FileHash .\SparkLink-2.2.1-Windows-x64.exe -Algorithm SHA256
 ```
 
-[导图编辑](mindmap.png)
+**Change language** by opening the sliders in the upper right, selecting English from the globe menu and choosing **Save**. The initial interface is Simplified Chinese. Traditional Chinese, English, Japanese, Korean, French and Spanish are also available. The desktop menu and some system dialogs may still be in Chinese. Changing the interface does not translate your files.
 
-## 语言设置 · Language
+**Update** by closing the app and replacing the EXE. The desktop vault lives in your user profile, separate from the executable. Copy the vault separately when changing computers.
 
-打开「外观与设置」，点击窗口顶部地球图标旁的下拉菜单。可选简体中文、繁體中文、English、日本語、한국어、Français、Español。选择后立即预览，点保存后本浏览器下次打开会继续使用。Esc 取消预览。语言与主题独立。笔记、文件名、标签、双链和历史答复保持原文。新建日记的模板、日期显示和新的助手请求会采用所选语言。实际模型回复取决于本地模型能力。
+## Try the example library
 
-Open Settings and choose a language from the globe menu. Select Save to remember it in this browser, or press Esc to cancel. Existing notes and links stay in their original language.
+Open **Import** in the lower left and select all eight Markdown files in the ZIP's `examples` folder. Import copies them into the selected folder and skips existing titles. You can try SparkLink without importing anything.
 
-## 天气小组件
+1. Open [Coastal Field Notes](../examples/Coastal%20Field%20Notes.md). Follow the Glass Bay link, then find Coastal Field Notes in the backlinks.
+2. Select **Graph view**. Hover over a node to see direct links. Drag it and release to see neighbors settle.
+3. Open **Timeline** and filter for events. Follow the route from the first walk to the final print.
+4. Open **Photo Essay** and edit its mind map. Link a branch to another note, insert the map and save the note.
 
-阅读页左上角的天气按钮显示当前天气图标与摄氏温度。点击查看所选地点、天气数据时间、体感温度、湿度、风速及接下来五个整点的预报。缺少数据时会隐藏对应项。可直接刷新、更改地点，点空白区或按 Esc 收起。如果未绑定地点，点击云朵和「–°」会打开选城与定位设置。变更地点后请点保存。天气预览不会改动小组件，缓存值旁有小圆点。
+![Reading a note with links, an outline and backlinks](preview.png)
 
-## 天气与积雪
+## Write and link notes
 
-打开「外观与设置 → 天气」。未设置城市前不会查询天气，也不会自动定位。冬季默认显示模拟降雪，可关掉「冬季模拟飘雪」。点击晴、多云、雨或雪仅预览效果，「当前」返回实际模式。点选城市或授权定位后会立即查询，保存后记住地点并在四季山景中启用。切换静态封面不会自动移除地点。要停用联网更新，点击「移除地点」并保存。
+Press **Ctrl+I** to create a note. The title becomes the filename. Use Markdown headings for the outline, `#reading` for a tag and `[[Glass Bay]]` for a link. Use `[[Glass Bay|the beach]]` to change only the displayed label. Click an unresolved link to create the missing note.
 
-- 查找将输入的城市名称发给 [Open-Meteo 地名服务](https://open-meteo.com/en/docs/geocoding-api)（地名来自 [GeoNames](https://www.geonames.org/)）。定位按钮向浏览器申请单次定位，拒绝或不支持时仍可手动选城。应用保留经纬度小数点后两位，使用约 1 公里精度的坐标请求 [Open-Meteo 当前天气](https://open-meteo.com/en/docs)，不会向天气服务发送笔记、问题或模型配置。搬家、旅行后可以再次点定位。设备时钟仍决定日月位置。
-- 天气面板显示所选地点、气温、风速和天气数据当地时间。前台每 15 分钟请求一次，返回前台时检查是否需要刷新。网络异常可沿用一小时内的缓存，过期回退到季节模拟。天气数据为模型估计，可能与窗外观测有差异。
-- 风速和风向映射为云层和雨雪的水平运动。积雪是根据雪深、降雪量、气温与降雨演算的视觉效果，按加速时间覆盖山脊、松枝和树冠。冬季晴天优先使用实时天气。关闭飞鸟不影响风雨，系统减少动态效果时不连续播放粒子动画。
-- 天气和地名数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 标注，界面与动画做了转换。此版本面向个人非商业使用，使用前请参考 [Open-Meteo 条款](https://open-meteo.com/en/terms)。
+Use **Ctrl+S** to save. If another editor changed the file, copy your draft, reload the note and merge the changes. Recovering a draft replaces the text in the editor, so review it before saving. Each existing note has its own draft slot. New notes share one slot.
 
-## 动态山景
+A daily note uses the local date as its name. Clicking a task checkbox in reading view writes the change to disk immediately.
 
-右上角「外观与设置 → 风景」控制阅读页顶部背景。选择后点保存，按 Esc 取消。预览框中的时刻与季节不会保存为真实时间。
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+I / Ctrl+E | Create a note / edit the current note |
+| Ctrl+S | Save the open editor |
+| Ctrl+K | Search, then press Enter to open the first result |
+| Ctrl+G | Open the global graph |
+| Ctrl+J | Focus the assistant |
+| Ctrl+P | Open the command palette, including Markdown export |
+| Ctrl+Shift+O | Open the desktop vault in File Explorer |
+| Alt | Show the Windows app menu |
 
-- **随主题** 保留每套主题的封面。液态玻璃主题在空库首页及所有笔记阅读页默认启用四季山景。可在「风景」中开关「显示封面」。
-- **四季山景** 在全部主题的笔记阅读页使用动态山景。**静态原画** 恢复各主题的原始封面。若已通过命令面板关闭封面，使用 Ctrl P → 切换主题封面重新显示。
-- **快进一天** 用 20 秒预演一天，支持暂停和拖动时间轴。点春、夏、秋、冬可比较树色，点「回到现在」恢复实时预览。下方「飞鸟」开关控制鸟群，「南半球」将季节偏移半年。
-- 画面使用本机时钟，无需网络和定位。北半球默认在 4 月中旬、7 月中旬、10 月中旬和 1 月中旬分别呈现春夏秋冬代表色，月份之间逐步过渡。日出与日落按季节在 06:00 和 18:00 前后约 70 分钟范围内模拟，不是所在地天文预报。开启「昼夜 → 自定义」后，日览和夜览开始时间作为昼夜轨迹的分界。山脊会遮挡接近地平线的太阳。
-- 天空与树林约每 15 秒更新，前景飞鸟独立振翅和滑翔。切换到后台或滚出可见区域时暂停，系统减少动态效果时不自动播放飞鸟动画。实时景色和界面明暗设置可分别使用。
+If your browser intercepts a shortcut, use the corresponding button.
 
-## 日览与夜览
+### Folders
 
-在「外观与设置 → 昼夜」选择固定日览、固定夜览、跟随系统或自定义。自定义使用电脑本地时间，预填 07:00 日览、19:00 夜览，两项不能相同。支持跨午夜，恢复窗口或从睡眠唤醒时重新检查。跟随系统以浏览器报告的系统深浅模式为准。
+The folder button beside **Library** creates a top-level folder. Right-click a folder or use its menu to add a note, create a subfolder, rename it or move it to the trash. Select the root to create a note at the top level. The label button switches between folders and tags.
 
-日览与夜览各有亮度（65–100%）和暖色（0–100%）滑杆，当前生效的一组标有「使用中」。默认分别为 100% / 0% 和 95% / 20%。效果限于 SparkLink。设置对全部主题生效，保存在当前浏览器。按 Esc 可取消。固定模式下左下角日月按钮可快速切换，自动模式下该按钮打开昼夜设置。
+Drag a note onto a folder or use its move button. This moves the actual file. Titles must be unique across folders because links resolve by title. Moving a note preserves its title and body. SparkLink resolves its own attachments from the vault root. It does not rewrite arbitrary relative links from other editors.
 
-## 外观与设置
+### Trash and retention
 
-打开右上角滑杆按钮，或左侧栏底部的设置，进入「界面风格」。选择缩略图后，点击「预览」看完整工作台，「继续选择」回到画廊。点「保存」启用，按 Esc 取消试选。
+Use a note's trash icon or right-click it to review incoming links before removal. To select multiple notes, open the list beside **Library**. Select-all applies to the current filter. The final confirmation includes all selected items, even ones hidden by the filter.
 
-- 保留液态玻璃，提供 ChatGPT 极简、Claude 书页、暖调日落和卡通云朵。两套对话产品风格借鉴排版和留白，不会更换 AI 模型或连接相应服务。
-- 东方主题有中式朱阁、水墨江山、日本和纸和韩国白瓷。其他主题包括北欧极光、法国书刊、意大利托斯卡纳、希腊爱琴海、摩洛哥拼砖、印度斋浦尔、墨西哥剪纸。各主题为设计灵感，未切换系统语言。字体使用本机可用字库。
-- 「昼夜」控制全局显示模式。色调、玻璃、透明度、模糊和高光分主题记录。原色沿用所选主题配色。在「昼夜」页恢复默认只重置昼夜参数，其他页只重置当前主题外观。可用命令面板「切换主题封面」隐藏插画。液态玻璃在所有阅读页显示动画，ChatGPT 和 Claude 主题无横幅，其余主题在笔记上方显示插画。
-- 通透模式默认透明度为 85%，磨砂为 36%。可继续拖动透明度（0–100%，最高档仍保留玻璃边缘与高光）和背景模糊（0–48 px）滑杆。动态高光跟随鼠标，系统开启减弱动态效果时会减少动画。
-- 选择实色会关闭玻璃效果。点保存后在当前浏览器本地保留选择，按 Esc 或点关闭放弃预览。恢复默认后仍需保存。
-- 阅读页底部可以直接提问。点击星光图标打开知识助手。模型名称在外观与设置的「知识助手」中。
-- 网页以 CSS 模糊、半透明和交互高光模拟玻璃质感。旧浏览器呈现效果可能不同。已打开旧界面时，保存正在编辑的内容再刷新。
+The trash lives in `vault/.trash`. Restoring a single note with a conflicting name adds a number to the restored title. Existing links still resolve to the original title. Restoring folders recreates missing parents. Resolve duplicate note titles before restoring a folder.
 
-## 从一条灵感开始
+**Automatic deletion is off by default.** Choose 7, 30 or 90 days, or enter a positive whole number of hours or days. Time starts when an item enters the trash. One day is 24 hours. The confirmation shows the number already due. Saving the policy can delete those items immediately.
 
-- 左侧新建笔记。标题用作文件名，正文第一行写 `#读书 #方法`，系统会将它归到「读书」组。使用标签分组视图可查看按标签归类的笔记，目录视图按磁盘位置显示。点标题下的标签可搜索。
-- 输入 `[[` 后可点选已有笔记，或写 `[[新想法]]`。保存后点击虚线链接即可创建缺失页。支持 `[[原名|显示名]]`。点击右侧大纲跳到对应小节，反向链接显示谁引用了当前页。
-- 每日笔记以本地日期命名，可在阅读页勾选 `- [ ] 任务`。勾选会直接写入文件。其余正文修改请手动保存，版本冲突时先复制草稿，刷新后合并。草稿恢复会用草稿替换编辑区内容，保存前请核对。
-- 「知识图谱」显示全库实际双链。鼠标悬停时，只有该节点、直接引用和反向引用的节点及对应连线高亮。移开恢复，适用于全局、局部与缩略图。[悬停效果](graph-hover.png)桌面点击其他节点预览，再点击当前节点进入正文。点图例过滤，拖动空白平移，滚轮缩放。全局、局部和缩略图都可以拖动节点。相邻节点沿连线跟随，松开后带阻尼回弹到原布局。开启系统减少动态效果时，回弹会更平缓。拖动不会修改笔记或双链。右侧缩略图最多显示十个邻居，展开后可查看全部。
-- 左下角可打开命令面板、切换明暗主题、导入 Markdown 和设置模型。命令面板支持导出当前页及隐藏「个人知识管理」封面。点击两侧的面板按钮进入专注阅读。
+![Trash settings with a custom retention period](retention.png)
 
-| 快捷键 | 操作 |
-|---|---|
-| Ctrl K | 搜索，回车打开首条 |
-| Ctrl I | 新建笔记 |
-| Ctrl E | 编辑当前笔记 |
-| Ctrl S | 保存编辑 |
-| Ctrl P | 命令面板 |
-| Ctrl G | 全局图谱 |
+The service checks at startup and once a minute while running. A web server can keep running after the browser closes. The policy is stored in `vault/.sparklink-retention.json` and migrates with the vault. Turning the policy off cannot recover files already purged.
 
-浏览器或输入法可能拦截部分按键，可直接用界面按钮。
+Emptying the trash includes hidden search results. Permanent deletion of a folder includes all its contents. The separate attachments folder is unaffected. Back up the vault before purging.
 
-## 知识助手
+## Graph and mind maps
 
-默认本地分词检索和规则整理。可查找相关原文、摘录前五行非标题内容、根据共同标签和邻居推荐关联、查断链与孤点、从当前页和至多六篇关联笔记汇编主题摘录。草稿和补链由你确认后保存。提问时 Enter 发送，Shift+Enter 换行。
+The global graph shows all notes. The local graph focuses on one note. Its sidebar preview shows up to ten neighbors. Hover to pause motion and highlight direct links, click to select a note, drag the background to pan, and use the wheel to zoom. Moving a graph node never edits the Markdown.
 
-可选 Ollama。设置中填写本机已安装的本地模型名称，留空停用。开启后会把提问与当前页及至多五篇匹配页的各前 3000 字符提交给 127.0.0.1:11434/api/chat。请避免对敏感资料启用云端转发。模型回答需要核对引用。
+Use the graph sliders to set drift from 0 to 12 pixels and speed from 0.25× to 2.5×. Defaults are 3 pixels and 1×. Zero drift disables floating. The app respects reduced-motion settings.
 
-## 文件与边界
+![Highlighting direct neighbors of Coastal Field Notes](graph-hover.png)
 
-- 双击脚本和 npm start 都使用应用目录下的 vault。导入只复制选中的 UTF-8 .md，不会覆盖同名文件。外部编辑后刷新页面。迁移请先备份整个 vault。
-- 单机明文存储，回环服务无账号登录。浏览器本地保存草稿、收藏、历史、主题和模型名。清理站点存储会清除这些信息。请勿把私人目录直接发布。新建笔记共用一个草稿槽，每篇已有笔记各有一个。
-- 适合小型知识库。未提供完整 Obsidian 插件及任意外部附件路径支持、云同步或自动会话归档。超大文件、复杂 Markdown 和大量节点可能需要专门处理。关闭服务后可通过文件管理器移动或备份笔记，外部改名后请检查断链。
-- 开发入口为 server.mjs 和 public/app.js，媒体与导图见 attachments.mjs 和 public/studio.js，界面在 public/index.html、public/style.css，示例位置在 public/layout.js。首次运行请在项目根目录执行 npm ci。开发时运行 npm ci 后执行 npm test。用 npm test -- --motion 测试节点跟随、回弹、缩放和拖拽。使用 npm test -- --studio 测试漂浮、导图及附件，录音测试采用虚拟麦克风。使用 npm test -- --folders 和 npm test -- --trash 检查目录和回收站。测试需要 Edge，使用临时演示库与 47837 端口，生成界面截图。
+Choose a mind map from the menu beside **New note** or insert one in the editor. Select a node to change its text, color, note link or event date. Enter adds a child. Drag a node to move its subtree or hold Shift to move just that node. Dragging preserves parent relationships. Zoom with the wheel or buttons and click the percentage to fit.
+
+Choose a right-facing, two-sided or downward layout. Rearranging clears manual offsets while preserving branches, colors and links. Use undo or redo in the map editor. Insert the map into the editor, then save the note. Linked nodes appear in backlinks and as dashed edges on the graph.
+
+![Editing the photo essay storyboard](mindmap.png)
+
+Maps use fenced Markdown lists with two spaces per level. A map can contain up to 180 nodes and 12 levels below the root. Keep inline `<!--sl:...-->` metadata when editing layouts, offsets, colors and dates by hand.
+
+```mindmap
+- The shifting shore
+  - Place [[Glass Bay]]
+    - Old pier
+    - Lighthouse
+  - Time [[Tide Journal]]
+    - Low tide
+    - High tide
+```
+
+## Timeline
+
+Open **Graph view → Timeline**. Search by date, title or text. Reverse the order, preview a note with the eye icon or open the original by title.
+
+- **Events** include dated lines, dated mind map nodes and daily notes named `YYYY-MM-DD`. Use the event tool in the editor or write `- [2026-05-16 07:20] Reached the pier`. Dates use local time. Date-only entries work too.
+- **File updates** show one modification timestamp per note. Editing, importing or copying can change that timestamp. It is not a revision history.
+
+![The example trip on the timeline](timeline.png)
+
+## Attachments and audio
+
+Use the capture menu or editor toolbar to insert images, video or audio. Drop a file into the editor or paste an image. Microphone recording requires permission. Stop recording to insert the audio clip.
+
+Each attachment can be up to 200 MB. Formats include PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, MOV, MP3, WAV, M4A, OGG, WebA, AAC and FLAC. Playback depends on available codecs.
+
+Files are written to `vault/attachments` on insertion. Removing a reference or canceling an edit leaves the file in place to protect shared references. Exporting an individual Markdown file does not bundle its attachments.
+
+## Appearance and weather
+
+Select a theme and adjust color, glass opacity, blur and highlights. Preview changes in the workspace. Save to keep them, or press Esc to discard them. Theme choices affect appearance only. They do not select an AI provider.
+
+Under **Day & night**, choose a fixed light or dark interface, follow the system or set your own hours. The default custom schedule runs from 07:00 to 19:00. Overnight schedules work. Start times must differ. Brightness and warmth affect SparkLink only.
+
+### Lock the animated cover
+
+The cover has three independent controls. Adjust any value to lock that setting, then select **Save**. The choice survives restarts. Choose **Live** for any one control to release it without changing the other two.
+
+| Setting | Live | Lock |
+| --- | --- | --- |
+| Cover time | Computer clock | Enter a time or drag the slider. Play a day compresses 24 hours into 20 seconds. Pause or save at the time you want. |
+| Season | Local date, with a Southern Hemisphere option | Spring, summer, autumn or winter |
+| Cover weather | Selected city's weather, with seasonal effects when unavailable | Clear, cloudy, rain or snow |
+
+Time and season are under the landscape tab. Weather has its own tab. Locking a value turns on the animated mountain cover. Try 01:30, winter and snow. The cover does not change your clock, event dates, reading schedule or the live weather widget.
+
+In automatic mode, sunrise and sunset are visual approximations. A custom day and night schedule sets the transition points. A weather location does not change the computer's time zone. Birds, clouds and precipitation can still move when the cover time is locked.
+
+### Live weather
+
+Choose a city or request a one-time location fix. Save to remember the location. With no city selected, the app can simulate winter snow and does not fetch live weather. Remove the saved location and save again to stop updates. An existing location continues to update the widget even if the cover is locked or hidden.
+
+The upper-left widget shows the real temperature in Celsius. Open it for available hourly forecasts, humidity, apparent temperature and wind. The foreground app checks approximately every 15 minutes. It can use cached observations for up to an hour before falling back to seasonal effects. Snow accumulation is an accelerated visual effect.
+
+City searches send text to Open-Meteo's geocoder. Weather requests use coordinates rounded to two decimal places. They do not contain notes or AI settings. See [Open-Meteo](https://open-meteo.com/en/docs), [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and the [service terms](https://open-meteo.com/en/terms).
+
+## Assistant
+
+Press **Ctrl+J** or click the sparkle button. Without a model you can search locally, extract key lines, find broken links and isolated notes, suggest connections and compile a draft. Press Enter to send or Shift+Enter for a new line.
+
+### Connect a model
+
+Select **Connect AI**, choose a provider, test the connection and save. The test asks for an OK response without attaching notes. A provider may charge for this request.
+
+| Mode | Configuration |
+| --- | --- |
+| Local search | No credentials. Saving this mode clears the active model configuration. |
+| Ollama | Start Ollama and enter an installed model name from `ollama list`. SparkLink calls `http://127.0.0.1:11434/api/chat`. |
+| OpenAI compatible | Enter the provider's base URL, API key and model ID. For example, OpenAI's base URL is `https://api.openai.com/v1`. Local servers without authentication can use an empty key. |
+
+The compatible client sends a non-streaming request to `/chat/completions` with Bearer authentication and reads `choices[0].message.content`. It accepts HTTPS or loopback HTTP and refuses redirects. Set the URL before entering the key. Changing endpoints does not reuse a saved key. Never paste credentials into notes, prompts or URLs.
+
+The Windows edition encrypts settings using Electron safeStorage in `%APPDATA%\SparkLink\sparklink-ai.bin`. The web server keeps settings in memory until it stops. Pages sharing the server share that configuration.
+
+### Control what is sent
+
+Remote AI defaults to **Question only**. Select the current note or the current note plus up to five keyword matches to include context. Each note contributes its title and the first 3,000 characters. This text may include filenames and mind map data. Attachment binaries are not sent. Review your provider's data policy and check the model's citations.
+
+### Review a proposed change
+
+Select **Manage notes** or use the main prompt with a command such as `/manage Append three action items to the current note`. Include the current note in the context if you want the model to work on it.
+
+The assistant can suggest creating a note, appending text or moving one note to an existing folder. Select **Review changes** to inspect the draft or destination. Only saving the draft or confirming the move writes to the vault. The model cannot delete notes, purge the trash or execute commands. A model that fails to return the required JSON can still be useful for plain questions.
+
+## Storage and backups
+
+| Edition | Vault | Loopback port |
+| --- | --- | --- |
+| Windows desktop | `%APPDATA%\SparkLink\vault` | 47632 |
+| Web | `vault/` inside the repository | 47631 |
+
+Notes and media are plain files. Back up the entire vault, including attachments and hidden items. The server is designed for a trusted personal computer. Do not expose it to the internet.
+
+To migrate, back up both vaults, exit both apps and copy the notes, folders and attachments into an empty destination. Review automatic retention before copying hidden trash data. Browser drafts, appearance settings, favorites and history do not migrate with Markdown files. Desktop and web profiles are separate.
+
+## Development
+
+See [Run from source](../README.md#run-from-source) for the web version. `npm start` runs in the foreground. On Windows, `Start-SparkLink.cmd` launches the web service in the background and opens a browser. `Stop-SparkLink.cmd` stops the service launched from that folder. Closing the browser alone leaves the service running.
+
+The [English sample files](../examples) work with either edition. The separate `npm run demo` command generates the original 24 Chinese test notes in an empty web vault only.
+
+For Windows x64 development use Node.js 24 and npm. The first build downloads Electron and packaging tools. The development desktop and installed version share a profile by default.
+
+```sh
+npm ci
+npx install-electron
+npm run desktop
+```
+
+Close desktop instances before building and testing the portable EXE. The smoke test launches it twice with a temporary user profile to verify note persistence, cover locks and encrypted AI settings.
+
+```sh
+npm run build:win
+npm run test:win
+```
+
+Run the web suites sequentially with Microsoft Edge installed. They use temporary libraries on port 47837. The AI suite uses a mock endpoint and the recording test uses a simulated microphone.
+
+```sh
+npm test
+npm test -- --ai
+npm test -- --trash
+npm test -- --folders
+npm test -- --motion
+npm test -- --studio
+```
+
+### Code map
+
+| Entry point | Responsibility |
+| --- | --- |
+| `desktop.cjs`, `package.json` | Electron window, single-instance behavior, permissions and builds |
+| `server.mjs`, `vault.mjs` | Local routes, version checks, folders, trash and retention |
+| `ai.mjs`, `public/assistant.js` | Model configuration, requests and proposal review |
+| `attachments.mjs`, `weather.mjs` | Media streaming and weather requests |
+| `public/app.js`, `public/studio.js` | Workspace, graph, editor, mind maps and timeline |
+| `public/folders.js`, `public/languages.js`, `public/weather.js` | Navigation, translations and weather UI |
+
+### Local assistant API
+
+The UI calls these same-origin routes. The desktop server also checks an application-specific request header. This interface is intended for the bundled client.
+
+| Route | Behavior |
+| --- | --- |
+| `GET /ai/config` | Returns the configuration revision and a key-presence flag without returning the key. |
+| `POST /ai/test` | Tests proposed settings without saving them. |
+| `POST /ai/config` | Saves revision, provider, base, model, key, clear and scope. Providers are `off`, `ollama` and `api`. Scopes are `none`, `current` and `matches`. |
+| `POST /ask` | Accepts revision, locale, mode, question and a notes array of name and body pairs. Returns an answer and optionally a plan. No file writes. |

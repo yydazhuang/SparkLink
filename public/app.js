@@ -674,6 +674,9 @@ const defaults = {
   floatAmount: 3,
   floatRate: 100,
   weatherPlace: null,
+  fixedWeather: null,
+  fixedMinute: null,
+  fixedSeason: null,
   winterSnow: true,
   showCover: true,
   landscapeMode: "theme",
@@ -710,6 +713,13 @@ try {
       prefs.glass = "solid";
   }
 } catch {}
+// null follows the environment. Midnight and spring are valid zero values.
+if (!Number.isInteger(prefs.fixedMinute) || prefs.fixedMinute < 0 || prefs.fixedMinute > 1439)
+  prefs.fixedMinute = null;
+if (!Number.isInteger(prefs.fixedSeason) || prefs.fixedSeason < 0 || prefs.fixedSeason > 3)
+  prefs.fixedSeason = null;
+if (!["sun", "clouds", "rain", "snow"].includes(prefs.fixedWeather))
+  prefs.fixedWeather = null;
 if (localStorage.cover === "off") prefs.showCover = false;
 const osDark = matchMedia("(prefers-color-scheme:dark)");
 let liveAppearance = null,
@@ -835,8 +845,7 @@ let notes = [],
   dy = 0,
   history = [],
   output = "",
-  timer,
-  model = localStorage.model || "";
+  timer;
 const dialog = $("#primaryModal"),
   detail = $("#detail"),
   graph = $("#graph"),
@@ -1488,7 +1497,7 @@ function tree() {
     t("知识助手") +
     "</button>";
   $("#global").onclick = () => showGraph(0);
-  $("#agent").onclick = assistant;
+  $("#agent").onclick = summonAI;
   $("#daily").onclick = daily;
   $("#tree").innerHTML = term
     ? "<h4>" +
@@ -2130,7 +2139,7 @@ function render() {
   $("#aiTab").setAttribute("aria-pressed", String(ai));
   $("#noteTab").className = ai ? "" : "active";
   $("#aiTab").className = ai ? "active" : "";
-  $("#engine").innerHTML = icon("sparkles") + esc(model || t("本地检索"));
+
   if (ai)
     detail.innerHTML =
       "<h2>" +
@@ -2140,6 +2149,7 @@ function render() {
       " · " +
       esc(cur?.name || t("无")) +
       "</small><hr>" +
+      (output ? '<div class="aiResult">' + output + '</div><hr>' : "") +
       [
         ["scan-text", t("提取当前笔记要点")],
         ["git-fork", t("推荐关联笔记")],
@@ -2156,16 +2166,20 @@ function render() {
             "</button>",
         )
         .join("") +
-      "<hr>" +
-      (output ||
-        '<p class="muted">' +
+      (output ? "" :
+        '<hr><p class="muted">' +
           t("输入主题查找原文，或选择上方任务。链接建议经确认后才会写入。") +
           "</p>");
   else if (cur) inspect();
   else detail.textContent = t("暂无笔记");
+  copilot.bar();
   if (!full) studio.watch(detail.querySelector("svg.mini"));
   icons();
   draw();
+}
+function summonAI() {
+  assistant();
+  $("#ask textarea").focus();
 }
 function assistant() {
   ai = true;
@@ -2278,7 +2292,7 @@ $("#ask").onsubmit = async (e) => {
   e.preventDefault();
   const field = $("#ask textarea"),
     q = field.value.trim();
-  if (!q) return;
+  if (!q || copilot.busy()) return;
   field.value = "";
   const words = [
     ...new Intl.Segmenter(locale, { granularity: "word" }).segment(q),
@@ -2304,7 +2318,6 @@ $("#ask").onsubmit = async (e) => {
     .sort((a, b) => b.s - a.s)
     .slice(0, 5)
     .map((x) => x.n);
-  const title = "<h3>" + esc(q) + "</h3>";
   const sources = hits
     .map(
       (n) =>
@@ -2324,39 +2337,7 @@ $("#ask").onsubmit = async (e) => {
         "</small>",
     )
     .join("");
-  output =
-    title +
-    (model
-      ? t("正在请求本机模型…")
-      : sources || t("未匹配到原文，请换一个关键词。"));
-  assistant();
-  if (model) {
-    const scope = [...new Set([cur, ...hits])].filter(Boolean);
-    try {
-      const result = await api("ask", {
-        locale,
-        model,
-        prompt:
-          scope
-            .map((n) => "[[" + n.name + "]]\n" + n.body.slice(0, 3000))
-            .join("\n") +
-          "\n" +
-          t("问题") +
-          "：" +
-          q,
-      });
-      output =
-        title +
-        markdown(result.answer) +
-        "<hr>" +
-        t("提供给模型的笔记") +
-        scope.map((n) => item(n)).join("");
-    } catch {
-      output =
-        title + t("本机模型不可用，请检查 Ollama 和模型名称。") + sources;
-    }
-    if (ai) render();
-  }
+  await copilot.ask(q, hits, sources);
 };
 function modal(title, body, action, handler) {
   dialog.classList.remove("editing");
@@ -2437,6 +2418,20 @@ function editor(
   if (addition && n)
     $("dialog textarea").scrollTop = $("dialog textarea").scrollHeight;
 }
+function sceneSwitch(key, label) {
+  return '<div class="sceneSwitch"><b>' + label + '</b>' +
+    '<div class="choose" role="group" aria-label="' + label + '" data-lock="' + key + '">' +
+    '<button data-follow="live"' + (key === "fixedMinute" ? ' id="realTime"' : '') + '>' +
+    icon("refresh-cw") + '跟随实时</button>' +
+    '<button data-follow="manual">' + icon("lock-keyhole") + '手动锁定</button></div></div>';
+}
+function setSceneChoice(draft, key, value) {
+  draft[key] = value;
+  if (value !== null) {
+    draft.showCover = true;
+    draft.landscapeMode = "always";
+  }
+}
 function openSettings(initialPage = "themes") {
   const previousLocale = locale;
   const draft = { ...prefs, stylePrefs: { ...prefs.stylePrefs } };
@@ -2515,11 +2510,11 @@ function openSettings(initialPage = "themes") {
       slider("transparency", "透明度", 0, 100, "%") +
       slider("blur", "背景模糊", 0, 48, "px") +
       '<div class="adjust"><span>动态高光</span><button role="switch" aria-label="动态高光" id="reflection"></button></div></div>' +
-      '<details><summary>知识助手与存储</summary><p>Ollama 本地模型</p><input type="text" id="model" placeholder="留空使用本地关键词检索"><p>启用后，提问会将当前页及最多五篇匹配笔记的前 3000 个字符发送到 127.0.0.1:11434。请使用本地模型。笔记保存在应用目录的 vault 文件夹。</p></details>',
+      copilot.panel,
     "保存",
-    () => {
-      localStorage.model = $("#model").value.trim();
-      model = localStorage.model;
+    async () => {
+      stopSweep();
+      await connection.save();
       remember();
       localStorage.cover = draft.showCover ? "on" : "off";
       storeAppearance(draft);
@@ -2550,7 +2545,7 @@ function openSettings(initialPage = "themes") {
       "</select></div>",
   );
   $("#language").value = locale;
-  $("#model").value = model;
+  const connection = copilot.settings();
   $("#error").insertAdjacentHTML(
     "beforebegin",
     '<button id="resetAppearance">恢复默认</button>',
@@ -2588,9 +2583,7 @@ function openSettings(initialPage = "themes") {
   material.className = "materialPage";
   for (const node of dialog.querySelectorAll(".sample,.prefRow,#fineTune"))
     material.append(node);
-  const assistantPage = dialog.querySelector("details");
-  assistantPage.open = true;
-  assistantPage.querySelector("summary").remove();
+  const assistantPage = $("#aiSettings");
   const nativeTone = document.createElement("button");
   nativeTone.dataset.pref = "tone";
   nativeTone.dataset.value = "native";
@@ -2738,9 +2731,11 @@ function openSettings(initialPage = "themes") {
     ]) +
     "</div>" +
     '<div class="valleyPreview"><div id="valleyDemo"></div><output id="sunTime"></output></div>' +
+    sceneSwitch("fixedMinute", "封面时间") +
     '<div class="sunScrub"><button id="fastDay">' +
     icon("play") +
-    '<span>快进一天</span></button><input type="range" id="timePreview" min="0" max="1439" aria-label="预览时间"><button id="realTime">回到现在</button></div>' +
+    '<span>快进一天</span></button><input type="range" id="timePreview" min="0" max="1439" aria-label="封面时间"><input type="time" id="fixedTime" aria-label="封面时间"></div>' +
+    sceneSwitch("fixedSeason", "封面季节") +
     '<div class="seasonChips">' +
     ["春", "夏", "秋", "冬"]
       .map(
@@ -2760,11 +2755,10 @@ function openSettings(initialPage = "themes") {
     '<span>飞鸟</span></button><button id="southern" role="switch">' +
     icon("globe") +
     "<span>南半球</span></button></div>" +
-    '<p class="cycleHint">时间和季节仅供预览。保存后按本机日期和时间自动变化。</p>';
+    '<p class="cycleHint">调整时间或点选季节会单独锁定该项。保存后重启仍生效。</p>';
   const demoRoot = scenicPanel.querySelector("#valleyDemo");
   const demo = scenery.mount(demoRoot);
-  let sceneTest = null,
-    sweepTimer = 0,
+  let sweepTimer = 0,
     sceneReady = false;
   function updateDemo() {
     if (scenicPanel.hidden) return;
@@ -2783,12 +2777,15 @@ function openSettings(initialPage = "themes") {
       });
       sceneReady = true;
     }
-    const state = scenery.clock(new Date(), draft, sceneTest);
+    const state = scenery.clock(new Date(), draft);
     const m = Math.floor(state.minute);
     $("#sunTime").value = [Math.floor(m / 60), m % 60]
       .map((x) => String(x).padStart(2, "0"))
       .join(":");
     $("#timePreview").value = m;
+    $("#timePreview").setAttribute("aria-valuetext", $("#sunTime").value);
+    if (document.activeElement !== $("#fixedTime") || sweepTimer)
+      $("#fixedTime").value = $("#sunTime").value;
     scenicPanel
       .querySelectorAll("[data-quarter]")
       .forEach((b, i) =>
@@ -2801,44 +2798,40 @@ function openSettings(initialPage = "themes") {
       $("#" + key).setAttribute("aria-checked", String(draft[key]));
     $("#fastDay span").textContent = t(sweepTimer ? "暂停" : "快进一天");
     $("#fastDay").classList.toggle("playing", !!sweepTimer);
-    demo.update(draft, sceneTest);
+    demo.update(draft);
   }
   function stopSweep() {
     clearInterval(sweepTimer);
     sweepTimer = 0;
   }
-  function timePreview(minute, season) {
-    sceneTest = {
-      minute,
-      season:
-        season ?? sceneTest?.season ?? scenery.clock(new Date(), draft).season,
-    };
-    updateDemo();
+  function lockMinute(minute) {
+    stopSweep();
+    setSceneChoice(draft, "fixedMinute", minute);
+    refresh();
   }
   scenicPanel.querySelectorAll("[data-quarter]").forEach(
     (b, i) =>
       (b.onclick = () => {
-        timePreview(sweepTimer ? sceneTest.minute : 780, i);
+        setSceneChoice(draft, "fixedSeason", i);
+        refresh();
       }),
   );
-  scenicPanel.querySelector("#timePreview").oninput = (e) => {
-    stopSweep();
-    timePreview(+e.target.value);
+  scenicPanel.querySelector("#timePreview").oninput = (e) => lockMinute(+e.target.value);
+  const timeField = scenicPanel.querySelector("#fixedTime");
+  timeField.oninput = () => {
+    const minute = toMinutes(timeField.value);
+    if (minute !== null) lockMinute(minute);
   };
-  scenicPanel.querySelector("#realTime").onclick = () => {
-    stopSweep();
-    sceneTest = null;
-    updateDemo();
-  };
+  timeField.onblur = () => { timeField.value = $("#sunTime").value; };
   scenicPanel.querySelector("#fastDay").onclick = () => {
     if (sweepTimer) {
       stopSweep();
       updateDemo();
       return;
     }
-    const base = sceneTest?.minute ?? 300,
+    const base = draft.fixedMinute ?? 300,
       start = performance.now();
-    timePreview(base);
+    lockMinute(base);
     sweepTimer = setInterval(() => {
       if (
         document.hidden ||
@@ -2851,17 +2844,15 @@ function openSettings(initialPage = "themes") {
       }
       const p = Math.min((performance.now() - start) / 20000, 1);
       if (p === 1) stopSweep();
-      timePreview((base + 1440 * p) % 1440);
+      draft.fixedMinute = Math.floor((base + 1440 * p) % 1440);
+      updateDemo();
+      topLandscape?.update(draft);
     }, 80);
     updateDemo();
   };
   for (const key of ["showCover", "birdMotion", "southern"])
     scenicPanel.querySelector("#" + key).onclick = () => {
       draft[key] = !draft[key];
-      if (key === "southern") {
-        stopSweep();
-        sceneTest = null;
-      }
       refresh();
     };
 
@@ -2876,6 +2867,25 @@ function openSettings(initialPage = "themes") {
     material,
     assistantPage,
   );
+  const switches = wrapper.querySelectorAll("[data-lock]");
+  for (const group of switches) {
+    const key = group.dataset.lock;
+    group.querySelectorAll("button").forEach(button => {
+      button.onclick = () => {
+        const follow = button.dataset.follow === "live";
+        const now = scenery.clock(new Date(), draft);
+        if (key === "fixedMinute") return lockMinute(follow ? null : Math.floor(now.minute));
+        const value = key === "fixedSeason" ? Math.round(now.season) % 4 : wxPanel.currentPreset(now);
+        setSceneChoice(draft, key, follow ? null : value);
+        refresh();
+      };
+    });
+  }
+  const clockTick = setInterval(() => {
+    if (scenicPanel.hidden || draft.fixedMinute !== null || document.hidden) return;
+    const now = new Date();
+    if (+$("#timePreview").value !== now.getHours() * 60 + now.getMinutes()) updateDemo();
+  }, 1000);
 
   $("#tones").prepend(nativeTone);
   const peek = document.createElement("button");
@@ -2945,6 +2955,11 @@ function openSettings(initialPage = "themes") {
 
   function refresh() {
     paint(draft);
+    for (const group of switches) {
+      const live = draft[group.dataset.lock] === null;
+      for (const b of group.querySelectorAll("button"))
+        b.setAttribute("aria-pressed", String(live === (b.dataset.follow === "live")));
+    }
     updateRhythm();
     updateDemo();
     wxPanel.update();
@@ -3027,8 +3042,9 @@ function openSettings(initialPage = "themes") {
     }
     if (dialog.dataset.page === "landscape") {
       stopSweep();
-      sceneTest = null;
       Object.assign(draft, {
+        fixedMinute: null,
+        fixedSeason: null,
         showCover: true,
         landscapeMode: "theme",
         birdMotion: true,
@@ -3057,6 +3073,7 @@ function openSettings(initialPage = "themes") {
     if (dialog.open) return;
     dialog.removeEventListener("close", onPreviewClosed);
     stopSweep();
+    clearInterval(clockTick);
     demo.stop();
     wxPanel.dispose();
     motionSettings.dispose();
@@ -3079,6 +3096,7 @@ function openSettings(initialPage = "themes") {
   const translateSettings = uiBindings(dialog);
   function updateLabels() {
     translateSettings();
+    connection.labels();
     peek.innerHTML = icon("eye") + t("预览");
     $("#cancel").setAttribute("aria-label", t("关闭"));
     $("#command").title = t("命令面板") + " Ctrl P";
@@ -3094,7 +3112,7 @@ function openSettings(initialPage = "themes") {
   updateLabels();
   refresh();
   showPage(
-    ["rhythm", "landscape", "weather", "motion"].includes(initialPage)
+    ["rhythm", "landscape", "weather", "motion", "assistant"].includes(initialPage)
       ? initialPage
       : "themes",
   );
@@ -3105,13 +3123,17 @@ $("#settings").onclick = openSettings;
 $("#styleButton").onclick = openSettings;
 $("#quickAsk").onsubmit = (e) => {
   e.preventDefault();
+  if (copilot.busy()) return;
   const field = $("#quickAsk input");
   if (!field.value.trim()) return;
-  $("#ask textarea").value = field.value;
+  const command = field.value.match(/^\/(?:管理|manage)\s+(.+)/i);
+  $("#aiMode").value = command ? "manage" : "ask";
+  $("#ask textarea").value = command ? command[1] : field.value;
   field.value = "";
   $("#ask").requestSubmit();
 };
-$("#quickTools").onclick = assistant;
+$("#quickTools").onclick = summonAI;
+$("#quickTools").title = t("知识助手") + " · Ctrl+J";
 
 document.onclick = (e) => {
   const b = e.target.closest(
@@ -3165,7 +3187,7 @@ $("#noteTab").onclick = () => {
   ai = false;
   render();
 };
-$("#aiTab").onclick = assistant;
+$("#aiTab").onclick = summonAI;
 $("#collapse").onclick = $("#sidebar").onclick = () =>
   document.body.classList.toggle("hideLeft");
 $("#panel").onclick = $("#close").onclick = () =>
@@ -3215,6 +3237,11 @@ document.onkeydown = (e) => {
       e.preventDefault();
       $("#applyMap").click();
     }
+    return;
+  }
+  if (!dialog.open && e.ctrlKey && e.key === "j") {
+    e.preventDefault();
+    summonAI();
     return;
   }
   if (!dialog.open && e.ctrlKey && ["i", "e", "g", "p"].includes(e.key)) {
@@ -3350,9 +3377,11 @@ const scenery = (() => {
         new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     const season =
       preview?.season ??
+      settings.fixedSeason ??
       mod((month - 3.5) / 3 + (settings.southern ? 2 : 0), 4);
     const minute =
       preview?.minute ??
+      settings.fixedMinute ??
       date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
     const delta = 70 * Math.sin((season * Math.PI) / 2);
     const start = toMinutes(settings.dayStart),
@@ -3920,7 +3949,6 @@ const scenery = (() => {
       last = 0,
       elapsed = 0,
       cache = "",
-      preview = null,
       settings = null,
       dim = false,
       w = 0,
@@ -3933,8 +3961,8 @@ const scenery = (() => {
       clip = null;
     function layer() {
       if (!settings || !w || !h) return;
-      state = clock(new Date(), settings, preview);
-      const wx = climate.frame(settings, state, preview);
+      state = clock(new Date(), settings);
+      const wx = climate.frame(settings, state);
       const now = Date.now();
       if (source !== wx.source) {
         source = wx.source;
@@ -3954,6 +3982,7 @@ const scenery = (() => {
       state.cover = pack;
       state.skyClip = clip;
       target.dataset.weather = wx.kind;
+      target.dataset.minute = Math.floor(state.minute);
       target.dataset.snowLevel = pack.toFixed(3);
       const key = [
         w,
@@ -4040,10 +4069,9 @@ const scenery = (() => {
     reduced.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return {
-      update(options, demo = null) {
+      update(options) {
         settings = options;
-        preview = demo;
-        dim = !demo && isNight(options);
+        dim = isNight(options);
         sync();
       },
       stop() {
@@ -4419,7 +4447,7 @@ function commands() {
     [t("风景"), "", () => openSettings("landscape")],
     [t("天气"), "", () => openSettings("weather")],
     [t("切换主题"), "", () => $("#theme").click()],
-    [t("知识助手"), "", assistant],
+    [t("知识助手"), "Ctrl J", summonAI],
     [
       t("导出当前 Markdown"),
       "",
@@ -4593,7 +4621,7 @@ $("#ask textarea").onkeydown = (e) => {
     $("#ask").requestSubmit();
   }
 };
-load().catch((e) => toast(e.message));
+copilot.init().catch(e => toast(e.message)).then(() => load()).catch(e => toast(e.message));
 
 // Keep the specular highlight local to the hovered surface.
 const finePointer = matchMedia(

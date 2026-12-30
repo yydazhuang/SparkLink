@@ -22,6 +22,8 @@ const check = async () => {
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 if (!(await check())) {
   for (const file of [
+    "ai.mjs",
+    "public/assistant.js",
     "weather.mjs",
     "vault.mjs",
     "public/folders.js",

@@ -2340,11 +2340,11 @@ dialog.appearance .row:last-child {
   border-top: 1px solid var(--line);
 }
 dialog.appearance .materialPage,
-dialog.appearance details {
+dialog.appearance #aiSettings {
   max-width: 510px;
   margin: auto;
 }
-dialog.appearance details {
+dialog.appearance #aiSettings {
   border: 0;
   padding: 8px 0 22px;
   font-size: 14px;
@@ -3002,7 +3002,7 @@ body.scenic:has(#horizon[data-current="landscape"]) main header #crumb {
   margin: 12px 0 6px;
 }
 #valleyDemo {
-  height: clamp(132px, 20vh, 188px);
+  height: clamp(120px, 17vh, 188px);
   background: var(--tint);
 }
 #sunTime {
@@ -3035,12 +3035,50 @@ body.scenic:has(#horizon[data-current="landscape"]) main header #crumb {
   padding: 7px 10px;
   gap: 6px;
 }
-.sunScrub input {
+.sunScrub #timePreview {
   accent-color: var(--p);
   padding: 0;
   flex: 1;
   cursor: pointer;
 }
+.sceneSwitch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 12px 0 8px;
+}
+.sceneSwitch b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sceneSwitch .choose button {
+  border-radius: 18px;
+  font-size: 12px;
+  gap: 6px;
+  padding: 0 12px;
+}
+.sunScrub #fixedTime {
+  flex: 0 0 auto;
+  width: 108px;
+  background: var(--hover);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 7px;
+  font: 13px/1.5 "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.sunScrub #fixedTime::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+.sceneSwitch + .seasonChips {
+  margin-top: 11px;
+}
+.landSettings .cycleHint { margin-top: 8px; }
 .sunScrub #fastDay {
   background: var(--ink);
   color: var(--paper);
@@ -3148,6 +3186,20 @@ body.scenic:has(#horizon[data-current="landscape"]) main header #crumb {
   .sunScrub #fastDay {
     min-width: 0;
   }
+  .sceneSwitch .choose button {
+    padding: 0 8px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  .sceneSwitch .choose svg, .sunScrub #fastDay svg {
+    display: none;
+  }
+  .sunScrub #fastDay {
+    max-width: 32%;
+    white-space: normal;
+  }
+  .sunScrub { gap: 6px; }
+  .sunScrub #fixedTime { width: 100px; }
   .settingsNav {
     flex-wrap: wrap;
   }
@@ -3541,3 +3593,95 @@ body.dark.scenic #weatherChip {
     animation: none;
   }
 }
+
+/* Assistant connection and proposed changes */
+#aiBar {
+  margin: -3px -3px 9px;
+}
+#aiMode, #ask #aiSetup, #aiSettings select {
+  font: inherit;
+  font-size: 12px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--hover);
+  padding: 6px 8px;
+  max-width: 55%;
+  cursor: pointer;
+}
+#ask #aiSetup {
+  background: transparent;
+  color: var(--sub);
+  gap: 5px;
+}
+#ask #aiSetup:hover { background: var(--hover); color: var(--ink); }
+#aiSetup svg { width: 15px; height: 15px; }
+#engine, #engine span { min-width: 0; }
+#engine span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+#aiSettings .aiProviders {
+  display: flex;
+  background: var(--hover);
+  padding: 4px;
+  border-radius: 15px;
+  margin-bottom: 16px;
+}
+.aiProviders button {
+  justify-content: center;
+  flex: 1;
+  border-radius: 12px;
+  font-size: 13px;
+  padding: 8px 4px;
+}
+.aiProviders [aria-pressed=true] {
+  background: var(--bg);
+  box-shadow: 0 1px 5px #0001;
+  color: var(--ink);
+  font-weight: 600;
+}
+#aiSettings label {
+  display: grid;
+  height: auto;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 11px 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+#aiSettings input, #aiSettings select {
+  background: var(--hover);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 400;
+}
+#aiSettings #clearKey:not([hidden]), .aiCheck { display: flex; gap: 8px; align-items: center; }
+#aiSettings input[type=checkbox] { width: auto; }
+#aiSettings #clearKey input { flex: none; }
+#aiSettings input:focus-visible { outline: 1px solid var(--p); }
+.aiResult { overflow-wrap: anywhere; }
+#aiSettings [hidden], dialog[data-page=assistant] :is(#resetAppearance, #peek, #themeTitle) { display: none; }
+.aiCheck { margin: 12px 0 7px; }
+#aiTest { background: var(--hover); padding: 8px 13px; border-radius: 12px; flex: none; }
+#aiNotice, #aiStorage { color: var(--sub); font-size: 12px; }
+#aiStatus { color: var(--text); overflow-wrap: anywhere; }
+.aiPlan {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--tint);
+  padding: 14px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.aiPlan b { display: block; margin: 6px 0; }
+.aiPlan pre { font: inherit; white-space: pre-wrap; max-height: 180px; overflow: auto; }
+#aiReview { justify-content: center; width: 100%; padding: 8px; border-radius: 12px; }
+#detail article { overflow-wrap: anywhere; }
+#detail article pre { white-space: pre-wrap; }

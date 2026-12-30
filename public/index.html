@@ -152,10 +152,14 @@
       </header>
       <div id="detail"></div>
       <form id="ask">
+        <div id="aiBar">
+          <select id="aiMode" aria-label="知识助手"><option value="ask">问答</option><option value="manage">管理笔记</option></select>
+          <button type="button" id="aiSetup" title="连接 AI"><i data-lucide="settings-2"></i>连接 AI</button>
+        </div>
         <textarea rows="2" placeholder="向知识库提问…" required></textarea>
         <div>
           <small id="engine"></small
-          ><button title="提问"><i data-lucide="arrow-up"></i></button>
+          ><button type="submit" title="提问"><i data-lucide="arrow-up"></i></button>
         </div>
       </form>
     </section>
@@ -199,6 +203,7 @@
     <script src="/weather.js"></script>
     <script src="/studio.js"></script>
     <script src="/folders.js"></script>
+    <script src="/assistant.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

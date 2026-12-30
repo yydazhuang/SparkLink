@@ -6,6 +6,7 @@ const root = process.cwd(),
   temp = fs.mkdtempSync(path.join(root, ".sparklink-test-"));
 for (const name of [
   "public",
+  "ai.mjs",
   "demo.mjs",
   "smoke.mjs",
   "weather.mjs",
@@ -45,7 +46,10 @@ try {
     server.stdout.once("data", res);
     server.on("exit", rej);
   });
-  if (process.argv.includes("--folders")) {
+  if (process.argv.includes("--ai")) {
+    const { testAssistant } = await import(pathToFileURL(path.join(root, "ai-test.mjs")).href);
+    await testAssistant();
+  } else if (process.argv.includes("--folders")) {
     const { chromium } = await import("playwright-core");
     const { testFolders } = await import(
       pathToFileURL(path.join(temp, "folder-test.mjs")).href
@@ -115,6 +119,8 @@ try {
     });
   process.chdir(root);
   for (const name of [
+    "ai-settings",
+    "ai-plan",
     "drift",
     "mindmap",
     "timeline",
@@ -128,6 +134,7 @@ try {
     "widget",
     "widget-mobile",
     "scenery",
+    "scenery-lock",
     "weather",
     "rain",
     "weather-mobile",

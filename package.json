@@ -1,6 +1,6 @@
 {
   "name": "sparklink",
-  "version": "2.1.0",
+  "version": "2.2.1",
   "productName": "SparkLink",
   "description": "Local Markdown workspace with an interactive graph, mind maps and a timeline",
   "main": "desktop.cjs",
@@ -23,7 +23,7 @@
     "appId": "io.github.y285474315-debug.sparklink",
     "asar": true,
     "files": [
-      "desktop.cjs", "server.mjs", "vault.mjs", "attachments.mjs", "weather.mjs",
+      "desktop.cjs", "server.mjs", "ai.mjs", "vault.mjs", "attachments.mjs", "weather.mjs",
       "public/**/*", "package.json",
       "!node_modules/lucide/dist/{esm,cjs}/**/*"
     ],

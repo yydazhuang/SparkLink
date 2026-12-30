@@ -379,12 +379,12 @@ const climate = (() => {
   window.addEventListener("online", () => {
     if (active && !document.hidden) request(active, true);
   });
-  function frame(options, state, preview) {
-    if (preview?.sampleWeather)
+  function frame(options, state) {
+    if (options.fixedWeather)
       return {
-        ...samples[preview.sampleWeather],
+        ...samples[options.fixedWeather],
         sample: true,
-        source: preview.sampleWeather,
+        source: options.fixedWeather,
       };
     const place = options.weatherPlace,
       wx = valid(place);
@@ -417,9 +417,9 @@ const climate = (() => {
       "</button></div>" +
       '<div id="placeChoices"></div><div id="placeMsg" role="status"></div>' +
       '<div class="valleyPreview"><div id="liveSky"></div><span id="wxLabel"></span></div>' +
+      sceneSwitch("fixedWeather", "封面天气") +
       '<div class="weatherPresets">' +
       [
-        ["", "当前", "clock-3"],
         ["sun", "晴", "sun"],
         ["clouds", "多云", "cloud"],
         ["rain", "雨", "cloud-rain"],
@@ -447,7 +447,7 @@ const climate = (() => {
       "刷新天气" +
       "</span></button></div>" +
       '<p class="weatherInfo">' +
-      "未选择地点时按季节模拟。实时天气优先，每 15 分钟更新。预览不保存。" +
+      "点选天气会锁定封面。跟随实时使用所选城市的天气，无数据时按季节模拟。小组件始终显示实况。" +
       "</p>" +
       '<p class="weatherInfo">' +
       "查找会发送城市名，定位或选城会发送约 1 公里精度的坐标。保存后记住地点。" +
@@ -463,8 +463,7 @@ const climate = (() => {
       query = q("#cityQuery"),
       msg = q("#placeMsg");
     const demo = scenery.mount(q("#liveSky"));
-    let sample = "",
-      message = "",
+    let message = "",
       serial = 0,
       alive = true;
     function status(key) {
@@ -473,7 +472,8 @@ const climate = (() => {
     }
     function update() {
       if (view.hidden || !alive) return;
-      const place = draft.weatherPlace,
+      const sample = draft.fixedWeather,
+        place = draft.weatherPlace,
         id = placeId(place),
         wx = valid(place);
       const busy = pending.has(id);
@@ -496,35 +496,25 @@ const climate = (() => {
       if (!message) msg.textContent = parts.join(" · ");
       else msg.textContent = t(message);
       q("#wxLabel").textContent = sample
-        ? t("预览") + " · " + t(samples[sample].kind)
+        ? t("手动锁定") + " · " + t(samples[sample].kind)
         : wx
           ? t(wx.kind) + " · " + Math.round(wx.temp) + "°C"
           : t("季节模拟");
       q("#refreshSky").disabled = !place || busy;
       q("#forgetCity").hidden = !place;
-      q("#winterSnow").disabled = !!place;
+      q("#winterSnow").disabled = !!place || !!sample;
       q("#winterSnow").setAttribute(
         "aria-checked",
-        String(!place && draft.winterSnow !== false),
+        String(!place && !sample && draft.winterSnow !== false),
       );
       for (const b of view.querySelectorAll("[data-sample]"))
         b.setAttribute("aria-pressed", String(b.dataset.sample === sample));
-      demo.update(
-        draft,
-        sample
-          ? {
-              sampleWeather: sample,
-              minute: 790,
-              season: sample === "snow" ? 3 : 1,
-            }
-          : null,
-      );
+      demo.update(draft);
     }
     function select(place) {
       serial++;
       results.replaceChildren();
       status("");
-      sample = "";
       draft.weatherPlace = place;
       if (place) {
         draft.southern = place.lat < 0;
@@ -599,24 +589,28 @@ const climate = (() => {
     };
     q("#refreshSky").onclick = () => {
       status("");
-      sample = "";
       request(draft.weatherPlace, true);
     };
     q("#winterSnow").onclick = () => {
       draft.winterSnow = !draft.winterSnow;
-      sample = "";
       refresh();
     };
     for (const b of view.querySelectorAll("[data-sample]"))
       b.onclick = () => {
-        sample = b.dataset.sample;
-        update();
+        setSceneChoice(draft, "fixedWeather", b.dataset.sample);
+        refresh();
       };
     notice = update;
     return {
       view,
       update,
+      currentPreset(state) {
+        if (draft.fixedWeather) return draft.fixedWeather;
+        const wx = frame(draft, state);
+        return wx.snow ? "snow" : wx.rain ? "rain" : wx.cloud > 0.23 ? "clouds" : "sun";
+      },
       reset: () => {
+        draft.fixedWeather = null;
         draft.winterSnow = true;
         select(null);
       },

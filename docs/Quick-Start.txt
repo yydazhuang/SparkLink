@@ -1,0 +1,43 @@
+SparkLink   |   Windows x64
+
+Getting started
+
+1. Extract the whole ZIP. Double-click the SparkLink EXE and wait a few seconds.
+   You do not need to install Node.js or open a browser.
+2. To switch to English, click the sliders at the top right. Choose English from
+   the globe menu, then click Save at the bottom right.
+3. Choose Import at the bottom left. Select the eight Markdown files in the
+   examples folder. This is optional. You can start with an empty library.
+4. Open Coastal Field Notes and follow a link to Glass Bay. Try Ctrl+G to see
+   the graph, or select Timeline to explore the dated entries.
+5. Press Ctrl+I to create a note. Write "Visit [[Glass Bay]] at low tide."
+   and press Ctrl+S to save.
+
+Try the animated cover
+
+Open Settings. Set the cover time to 01:30, pick winter and choose snow on
+the weather tab. Save and reopen the app. Each setting can return to Live
+independently. The weather widget still shows real conditions when available.
+
+Optional assistant
+
+Press Ctrl+J to search locally. To use a model, choose Connect AI and configure
+Ollama or an OpenAI-compatible service. Use your own key. Remote services may
+charge for requests. Remote AI starts with the question alone. Choose the
+current note as context if you want the assistant to work with that note.
+Review the proposed changes before saving.
+
+Your data
+
+Press Ctrl+Shift+O to open %APPDATA%\SparkLink\vault. Back up this entire
+folder, including attachments and hidden files. Close the app before replacing
+the EXE. Replacing it keeps the desktop library.
+
+The build is unsigned. Check the SHA-256 hashes on the official release page.
+https://github.com/yydazhuang/SparkLink/releases
+
+Full guide
+https://github.com/yydazhuang/SparkLink/blob/main/docs/guide.md
+
+Send feedback without including private notes, credentials or personal data.
+https://github.com/yydazhuang/SparkLink/issues
